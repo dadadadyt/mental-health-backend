@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.aispingboot.mapper.EmotionDiaryMapper">
+
+    <select id="selectAdminPage" resultType="org.example.aispingboot.DTO.response.EmotionDiaryAdminVO">
+        SELECT d.id,
+               d.user_id,
+               u.username,
+               u.nickname,
+               d.diary_date,
+               d.mood_score,
+               d.dominant_emotion,
+               d.emotion_triggers,
+               d.diary_content,
+               d.sleep_quality,
+               d.stress_level,
+               d.created_at
+        FROM emotion_diary d
+        LEFT JOIN user u ON u.id = d.user_id
+        <where>
+            <if test="userId != null">
+                AND d.user_id = #{userId}
+            </if>
+            <if test="dominantEmotion != null and dominantEmotion != ''">
+                AND d.dominant_emotion = #{dominantEmotion}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND d.diary_content LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+            <if test="minScore != null">
+                AND d.mood_score &gt;= #{minScore}
+            </if>
+            <if test="maxScore != null">
+                AND d.mood_score &lt;= #{maxScore}
+            </if>
+            <if test="startDate != null">
+                AND d.diary_date &gt;= #{startDate}
+            </if>
+            <if test="endDate != null">
+                AND d.diary_date &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY d.diary_date DESC, d.id DESC
+    </select>
+
+    <select id="selectEmotionStat" resultType="org.example.aispingboot.DTO.response.EmotionStatVO">
+        SELECT dominant_emotion,
+               COUNT(*) AS diary_count,
+               ROUND(AVG(mood_score), 1) AS avg_mood_score
+        FROM emotion_diary
+        <where>
+            <if test="userId != null">
+                AND user_id = #{userId}
+            </if>
+            <if test="startDate != null">
+                AND diary_date &gt;= #{startDate}
+            </if>
+            <if test="endDate != null">
+                AND diary_date &lt;= #{endDate}
+            </if>
+        </where>
+        GROUP BY dominant_emotion
+        ORDER BY diary_count DESC
+    </select>
+</mapper>

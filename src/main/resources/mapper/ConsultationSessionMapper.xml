@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.example.aispingboot.mapper.ConsultationSessionMapper">
+
+    <select id="selectSessionPage" resultType="org.example.aispingboot.DTO.response.ConsultationSessionVO">
+        SELECT s.id,
+               s.user_id,
+               u.username,
+               u.nickname AS user_nickname,
+               s.session_title,
+               s.started_at,
+               agg.message_count,
+               agg.last_message_time,
+               (SELECT m.content
+                FROM consultation_message m
+                WHERE m.session_id = s.id
+                ORDER BY m.created_at DESC, m.id DESC
+                LIMIT 1) AS last_message_content
+        FROM consultation_session s
+        LEFT JOIN user u ON u.id = s.user_id
+        LEFT JOIN (SELECT session_id,
+                          COUNT(*) AS message_count,
+                          MAX(created_at) AS last_message_time
+                   FROM consultation_message
+                   GROUP BY session_id) agg ON agg.session_id = s.id
+        <where>
+            <if test="userId != null">
+                AND s.user_id = #{userId}
+            </if>
+        </where>
+        ORDER BY s.started_at DESC, s.id DESC
+    </select>
+</mapper>
