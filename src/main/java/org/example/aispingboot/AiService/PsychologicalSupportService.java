@@ -82,12 +82,8 @@ public class PsychologicalSupportService {
             }
 
             // 进行流式对话
-            // 生成对话记忆管理
+            // 对话记忆由 MessageChatMemoryAdvisor 统一读写，这里不再手动 add，避免同一条消息写两次
             String conversationId = "conversation_" + sessionId;
-            // 构建系统提示词
-            List<Message> userMessages = new ArrayList<>();
-            userMessages.add(new UserMessage(userMessage));
-            chatMemory.add(conversationId, userMessages);
             Prompt prompt = new Prompt(List.of(
                     new SystemMessage(PromptManage.PSYCHOLOGICAL_SUPPORT_SYSTEM_PROMPT)
             ));
@@ -107,13 +103,8 @@ public class PsychologicalSupportService {
                     })
                     .doOnComplete(() -> {
                         String completeRes = fullResponse.toString();
-                        // 将AI返回的内容保存到数据库
+                        // 将AI返回的内容保存到数据库，记忆由 advisor 负责写入
                         consultationMessageService.saveAimessage(dbSessionId, completeRes, "openai");
-                        // 添加AI回复到chatMemory
-                        List<Message> aiMessages = new ArrayList<>();
-                        aiMessages.add(new AssistantMessage(completeRes));
-                        chatMemory.add(conversationId, aiMessages);
-
                         sink.complete();
                     })
                     .doOnError(error -> {
